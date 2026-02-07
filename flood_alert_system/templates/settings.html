@@ -1,0 +1,359 @@
+{% extends "base.html" %}
+
+{% block title %}Settings - Flood Risk Alert System{% endblock %}
+
+{% block content %}
+<div class="settings-container">
+    <div class="page-header">
+        <h1>⚙️ System Settings</h1>
+        <p>Configure thresholds and contact information</p>
+    </div>
+
+    <form method="POST" class="settings-form">
+        <div class="settings-section">
+            <div class="section-header">
+                <h2>📊 Rainfall Thresholds</h2>
+                <p>Set rainfall limits for different risk levels (in centimeters)</p>
+            </div>
+
+            <div class="form-group">
+                <label for="threshold_high">High Risk Threshold (cm)</label>
+                <input 
+                    type="number" 
+                    id="threshold_high" 
+                    name="threshold_high" 
+                    step="0.1"
+                    value="{{ settings.get('threshold_high', '20.0') }}"
+                    placeholder="20.0"
+                >
+                <small>Rainfall >= this value triggers High Risk alert</small>
+            </div>
+
+            <div class="form-group">
+                <label for="threshold_moderate">Moderate Risk Threshold (cm)</label>
+                <input 
+                    type="number" 
+                    id="threshold_moderate" 
+                    name="threshold_moderate" 
+                    step="0.1"
+                    value="{{ settings.get('threshold_moderate', '10.0') }}"
+                    placeholder="10.0"
+                >
+                <small>Rainfall between this and High threshold = Moderate Risk</small>
+            </div>
+
+            <div class="threshold-guide">
+                <h3>Risk Level Guide</h3>
+                <ul>
+                    <li><strong>Low Risk:</strong> Rainfall < {{ settings.get('threshold_moderate', '10.0') }} cm</li>
+                    <li><strong>Moderate Risk:</strong> {{ settings.get('threshold_moderate', '10.0') }} - {{ settings.get('threshold_high', '20.0') }} cm</li>
+                    <li><strong>High Risk:</strong> Rainfall >= {{ settings.get('threshold_high', '20.0') }} cm</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="settings-section">
+            <div class="section-header">
+                <h2>📧 Email Settings</h2>
+                <p>Admin and government contact emails</p>
+            </div>
+
+            <div class="form-group">
+                <label for="admin_email">Admin Email</label>
+                <input 
+                    type="email" 
+                    id="admin_email" 
+                    name="admin_email" 
+                    value="{{ settings.get('admin_email', '') }}"
+                    placeholder="admin@floodalert.com"
+                >
+                <small>Confirmation emails will be sent here</small>
+            </div>
+
+            <div class="form-group">
+                <label for="gov_email">Government Contact Email</label>
+                <input 
+                    type="email" 
+                    id="gov_email" 
+                    name="gov_email" 
+                    value="{{ settings.get('gov_email', '') }}"
+                    placeholder="disaster.management@gov.in"
+                >
+                <small>Flood alerts will be sent to this email</small>
+            </div>
+        </div>
+
+        <div class="settings-section">
+            <div class="section-header">
+                <h2>💬 SMS Settings</h2>
+                <p>Government contact phone number for SMS alerts</p>
+            </div>
+
+            <div class="form-group">
+                <label for="gov_phone">Government Contact Phone (SMS)</label>
+                <input 
+                    type="tel" 
+                    id="gov_phone" 
+                    name="gov_phone" 
+                    value="{{ settings.get('gov_phone', '') }}"
+                    placeholder="+91-XXXXXXXXXX"
+                >
+                <small>Include country code (e.g., +91 for India)</small>
+            </div>
+
+            <div class="info-box">
+                <strong>ℹ️ SMS Setup Required:</strong>
+                <p>To enable SMS alerts, you need to:</p>
+                <ol>
+                    <li>Create a Twilio account at <a href="https://twilio.com" target="_blank">twilio.com</a></li>
+                    <li>Get your Account SID and Auth Token</li>
+                    <li>Update config.py with your Twilio credentials</li>
+                    <li>Install Twilio: <code>pip install twilio</code></li>
+                </ol>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">💾 Save Settings</button>
+            <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+
+    <!-- Configuration Reference -->
+    <div class="settings-reference">
+        <h2>🔧 Configuration Reference</h2>
+        <div class="reference-box">
+            <h3>Email Configuration (config.py)</h3>
+            <pre><code>MAIL_SERVER = 'smtp.gmail.com'
+MAIL_PORT = 587
+MAIL_USERNAME = 'your-email@gmail.com'
+MAIL_PASSWORD = 'your-app-password'  # Use App Password for Gmail</code></pre>
+            <p><small>For Gmail, <a href="https://support.google.com/accounts/answer/185833" target="_blank">create an App Password</a></small></p>
+        </div>
+
+        <div class="reference-box">
+            <h3>Twilio Configuration (config.py)</h3>
+            <pre><code>TWILIO_ACCOUNT_SID = 'your-sid-here'
+TWILIO_AUTH_TOKEN = 'your-token-here'
+TWILIO_PHONE_NUMBER = '+1234567890'</code></pre>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.settings-container {
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+.settings-form {
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    margin: 30px 0;
+}
+
+.settings-section {
+    padding: 30px;
+    border-bottom: 1px solid #eee;
+}
+
+.settings-section:last-of-type {
+    border-bottom: none;
+}
+
+.section-header h2 {
+    margin-top: 0;
+    margin-bottom: 5px;
+    color: #333;
+}
+
+.section-header p {
+    margin: 0;
+    color: #666;
+    font-size: 14px;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group:last-child {
+    margin-bottom: 0;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    color: #333;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.form-group input {
+    width: 100%;
+    padding: 12px;
+    border: 2px solid #ddd;
+    border-radius: 6px;
+    font-size: 14px;
+    font-family: inherit;
+    transition: border-color 0.3s;
+}
+
+.form-group input:focus {
+    outline: none;
+    border-color: #667eea;
+}
+
+.form-group small {
+    display: block;
+    margin-top: 6px;
+    color: #999;
+    font-size: 12px;
+}
+
+.threshold-guide {
+    background: #f8f9fa;
+    padding: 16px;
+    border-radius: 6px;
+    margin-top: 20px;
+}
+
+.threshold-guide h3 {
+    margin-top: 0;
+    color: #333;
+    font-size: 14px;
+}
+
+.threshold-guide ul {
+    margin: 0;
+    padding-left: 20px;
+    list-style: none;
+}
+
+.threshold-guide li {
+    padding: 6px 0;
+    color: #666;
+    font-size: 13px;
+}
+
+.threshold-guide li:before {
+    content: "→ ";
+    color: #667eea;
+    font-weight: 600;
+    margin-right: 6px;
+}
+
+.info-box {
+    background: #e7f3ff;
+    border-left: 4px solid #2196F3;
+    padding: 16px;
+    border-radius: 4px;
+    margin-bottom: 20px;
+}
+
+.info-box strong {
+    color: #1565c0;
+}
+
+.info-box p {
+    margin: 8px 0;
+    color: #555;
+    font-size: 14px;
+}
+
+.info-box ol {
+    margin: 10px 0;
+    padding-left: 20px;
+    color: #555;
+}
+
+.info-box li {
+    margin: 4px 0;
+    font-size: 14px;
+}
+
+.info-box a {
+    color: #2196F3;
+    text-decoration: none;
+}
+
+.info-box a:hover {
+    text-decoration: underline;
+}
+
+.info-box code {
+    background: white;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-family: 'Courier New', monospace;
+}
+
+.form-actions {
+    display: flex;
+    gap: 12px;
+    padding: 30px;
+    background: #f8f9fa;
+    border-top: 1px solid #eee;
+    border-radius: 0 0 8px 8px;
+}
+
+.form-actions .btn {
+    flex: 1;
+}
+
+.settings-reference {
+    margin-top: 40px;
+}
+
+.settings-reference h2 {
+    color: #333;
+    margin-bottom: 20px;
+}
+
+.reference-box {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    margin-bottom: 20px;
+}
+
+.reference-box h3 {
+    margin-top: 0;
+    color: #333;
+    font-size: 16px;
+}
+
+.reference-box pre {
+    background: #f5f5f5;
+    padding: 12px;
+    border-radius: 4px;
+    overflow-x: auto;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.reference-box code {
+    font-family: 'Courier New', monospace;
+    color: #333;
+}
+
+.reference-box p {
+    margin: 12px 0 0 0;
+    color: #666;
+    font-size: 13px;
+}
+
+.reference-box a {
+    color: #667eea;
+    text-decoration: none;
+}
+
+.reference-box a:hover {
+    text-decoration: underline;
+}
+</style>
+{% endblock %}

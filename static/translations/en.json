@@ -1,0 +1,21 @@
+{
+  "header_title": "🌊 localized climate prioritizing",
+  "header_desc": "Real-time flood risk assessment dashboard",
+  "select_city": "Select City",
+  "choose_city": "-- Choose a city --",
+  "rainfall_level": "Rainfall Level",
+  "flood_risk_level": "Flood Risk Level",
+  "risk_score": "Risk Score (1-10)",
+  "notify_dept": "Notify Department",
+  "send_alert": "Send Alert To Government",
+  "email": "📧 Email",
+  "sms": "💬 SMS",
+  "both": "📬 Both",
+  "send_btn": "🚨 Send Alert Now",
+  "sending": "⏳ Sending...",
+  "back_to_dashboard": "← Back to Dashboard",
+  "view_global": "📊 localized climate prioritizing",
+  "map_view": "🗺️ Interactive Map",
+  "lang_selector": "Language",
+  "mm": "mm"
+}

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>localized climate prioritizing</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(-45deg, #ff6b6b, #ee5a6f, #667eea); background-size:400% 400%; animation: gradientBG 12s ease infinite; min-height:100vh; padding:30px; display:flex; justify-content:center; }
+        @keyframes gradientBG { 0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%} }
+        .panel { background: rgba(255,255,255,0.95); padding:28px; border-radius:14px; width:100%; max-width:980px; box-shadow:0 10px 40px rgba(0,0,0,0.12); }
+        h2 { margin:0 0 10px 0; font-size:1.6rem; color:#333 }
+        .stats { display:flex; gap:16px; margin:14px 0 20px 0; flex-wrap:wrap }
+        .stat { flex:1 1 150px; background:linear-gradient(135deg,#f5f7fa,#e4eefc); padding:12px; border-radius:10px; text-align:center }
+        .stat .value { font-size:1.25rem; font-weight:700; color:#2c3e50 }
+        .back { display:inline-block; margin-bottom:12px; text-decoration:none; color:#667eea; font-weight:700 }
+        canvas { width:100% !important; height:360px !important }
+        table { width:100%; border-collapse:collapse; margin-top:18px }
+        th,td { padding:8px 10px; border-bottom:1px solid #e8eef7; text-align:left }
+        th { background:transparent; color:#555; font-weight:700 }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="panel">
+        <a class="back" href="/">← Back to Dashboard</a>
+        <h2>localized climate prioritizing</h2>
+
+        <div class="stats">
+            <div class="stat">
+                <div class="label">Average (mm)</div>
+                <div class="value">{{ avg_rainfall }}</div>
+            </div>
+            <div class="stat">
+                <div class="label">Maximum (mm)</div>
+                <div class="value">{{ max_rainfall }}</div>
+            </div>
+            <div class="stat">
+                <div class="label">Minimum (mm)</div>
+                <div class="value">{{ min_rainfall }}</div>
+            </div>
+            <div class="stat">
+                <div class="label">High Risk Areas</div>
+                <div class="value">{{ high_risk_count }}</div>
+            </div>
+            <div class="stat">
+                <div class="label">Medium Risk Areas</div>
+                <div class="value">{{ medium_risk_count }}</div>
+            </div>
+            <div class="stat">
+                <div class="label">Low Risk Areas</div>
+                <div class="value">{{ low_risk_count }}</div>
+            </div>
+        </div>
+
+        <canvas id="rainChart"></canvas>
+
+        <table>
+            <thead>
+                <tr><th>City</th><th>Rainfall (mm)</th><th>Risk Level</th></tr>
+            </thead>
+            <tbody>
+                {% for city, mm in rainfall_data.items()|sort %}
+                <tr>
+                    <td>{{ city }}</td>
+                    <td>{{ mm }}</td>
+                    <td>
+                        {% if mm < 80 %}
+                            Low
+                        {% elif mm <= 150 %}
+                            Medium
+                        {% else %}
+                            High
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <script>
+            const rainfallData = {{ rainfall_data | tojson }};
+            const labels = Object.keys(rainfallData);
+            const values = Object.values(rainfallData);
+
+            const ctx = document.getElementById('rainChart').getContext('2d');
+            const barColors = values.map(v => v > 150 ? '#ff6b6b' : (v >= 80 ? '#f6c85f' : '#84fab0'));
+
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Rainfall (mm)',
+                        data: values,
+                        backgroundColor: barColors,
+                        borderRadius: 6,
+                        barThickness: 28
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        </script>
+    </div>
+</body>
+</html>

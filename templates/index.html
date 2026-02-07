@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>localized climate prioritizing</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+
+<body>
+    <div class="lang-selector">
+        <select id="lang-select" onchange="changeLanguage(this.value)">
+            <option value="en">English</option>
+            <option value="ta">Tamil (தமிழ்)</option>
+            <option value="te">Telugu (తెలుగు)</option>
+            <option value="hi">Hindi (हिंदी)</option>
+        </select>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <h1 id="header-title">🌊 localized climate prioritizing</h1>
+            <p id="header-desc">Real-time flood risk assessment dashboard</p>
+            <div class="link-container">
+                <a href="/global-dashboard" class="btn btn-primary" id="btn-global">📊 localized climate
+                    prioritizing</a>
+                <a href="/map" class="btn btn-primary" id="btn-map">🗺️ Interactive Map</a>
+                <a href="/farmer-mode" class="btn btn-primary"
+                    style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); border-color: #38ef7d;">👨‍🌾
+                    Farmer Mode</a>
+                <a href="{{ url_for('welfare_schemes') }}" class="btn btn-primary" id="btn-schemes">🏛️ Welfare
+                    Schemes</a>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="city-select" data-i18n-key="select_city">Select City</label>
+            <select id="city-select">
+                <option value="" data-i18n-key="choose_city">-- Choose a city --</option>
+                {% for city in cities %}
+                <option value="{{ city }}">{{ city }}</option>
+                {% endfor %}
+            </select>
+            <div class="error" id="error-message"></div>
+        </div>
+
+        <div class="loading" id="loading">Loading...</div>
+
+        <div class="results" id="results">
+            <div class="result-item">
+                <div class="label" data-i18n-key="rainfall_level">Rainfall Level</div>
+                <div class="value rainfall-info">
+                    <span class="rainfall-value" id="rainfall-value">0</span> <span data-i18n-key="mm">mm</span>
+                </div>
+            </div>
+
+            <div class="result-item">
+                <div class="label" data-i18n-key="flood_risk_level">Flood Risk Level</div>
+                <div class="value">
+                    <span class="risk-level" id="risk-level">Low</span>
+                </div>
+            </div>
+
+            <div class="result-item">
+                <div class="label" data-i18n-key="risk_score">Risk Score (1-10)</div>
+                <div class="value" id="risk-score">0</div>
+                <div class="score-bar">
+                    <div class="score-fill" id="score-fill"></div>
+                </div>
+            </div>
+
+            <div class="result-item">
+                <div class="label" data-i18n-key="notify_dept">Notify Department</div>
+                <div class="value" id="department" style="font-size: 16px; color: #667eea;">
+                    Local Weather Office
+                </div>
+            </div>
+
+            <!-- Alert Type Selection -->
+            <div class="result-item">
+                <div class="label" data-i18n-key="send_alert">Send Alert To Government</div>
+                <div class="alert-type-selector">
+                    <label><input type="radio" name="alertType" value="Email" checked> <span data-i18n-key="email">📧
+                            Email</span></label>
+                    <label><input type="radio" name="alertType" value="SMS"> <span data-i18n-key="sms">💬
+                            SMS</span></label>
+                    <label><input type="radio" name="alertType" value="Both"> <span data-i18n-key="both">📬
+                            Both</span></label>
+                </div>
+            </div>
+
+            <div class="result-item">
+                <button id="sendAlertBtn" class="btn btn-danger" onclick="sendAlert()">
+                    🚨 <span data-i18n-key="send_btn">Send Alert Now</span>
+                </button>
+            </div>
+
+            <div id="confirmationMessage" class="confirmation-message" style="display: none;"></div>
+        </div>
+    </div>
+
+    <script>
+        const citySelect = document.getElementById('city-select');
+        const results = document.getElementById('results');
+        const loading = document.getElementById('loading');
+        const errorMessage = document.getElementById('error-message');
+        let currentCity = null;
+
+        citySelect.addEventListener('change', async function () {
+            const city = this.value;
+            currentCity = city;
+
+            if (!city) {
+                results.classList.remove('show');
+                errorMessage.style.display = 'none';
+                return;
+            }
+
+            loading.style.display = 'block';
+            results.classList.remove('show');
+            errorMessage.style.display = 'none';
+
+            try {
+                const response = await fetch('/api/flood-risk', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ city: city })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to fetch flood risk data');
+                }
+
+                const data = await response.json();
+                displayResults(data);
+            } catch (error) {
+                errorMessage.textContent = 'Error: ' + error.message;
+                errorMessage.style.display = 'block';
+            } finally {
+                loading.style.display = 'none';
+            }
+        });
+
+        function displayResults(data) {
+            // Update rainfall
+            document.getElementById('rainfall-value').textContent = data.rainfall;
+
+            // Update risk level
+            const riskLevelEl = document.getElementById('risk-level');
+            riskLevelEl.textContent = data.risk_level;
+            riskLevelEl.className = 'risk-level risk-' + data.risk_level.toLowerCase();
+
+            // Update risk score
+            document.getElementById('risk-score').textContent = data.risk_score;
+
+            // Update score bar
+            const scoreFill = document.getElementById('score-fill');
+            const fillPercentage = (data.risk_score / 10) * 100;
+            scoreFill.style.width = fillPercentage + '%';
+            scoreFill.className = 'score-fill ' + data.risk_level.toLowerCase();
+
+            // Update department
+            document.getElementById('department').textContent = data.department;
+
+            // Show results
+            results.classList.add('show');
+        }
+
+        async function sendAlert() {
+            if (!currentCity) {
+                alert('Please select a city first');
+                return;
+            }
+
+            const alertType = document.querySelector('input[name="alertType"]:checked').value;
+            const sendBtn = document.getElementById('sendAlertBtn');
+            const confirmMsg = document.getElementById('confirmationMessage');
+
+            // Disable button and show loading
+            sendBtn.disabled = true;
+            sendBtn.textContent = '⏳ Sending...';
+
+            try {
+                const response = await fetch('/api/send-alert', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        city: currentCity,
+                        alert_type: alertType
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    confirmMsg.className = 'confirmation-message';
+                    confirmMsg.innerHTML = `
+                        ✅ <strong>Alert Sent Successfully!</strong><br>
+                        📍 Area: ${currentCity}<br>
+                        📨 Method: ${alertType}<br>
+                        Government has been notified.
+                    `;
+                    confirmMsg.style.display = 'block';
+
+                    // Auto-hide after 5 seconds
+                    setTimeout(() => {
+                        confirmMsg.style.display = 'none';
+                    }, 5000);
+                } else {
+                    confirmMsg.className = 'confirmation-message error';
+                    confirmMsg.innerHTML = `
+                        ❌ <strong>Failed to Send Alert</strong><br>
+                        ${data.message || 'Please try again'}
+                    `;
+                    confirmMsg.style.display = 'block';
+                }
+            } catch (error) {
+                confirmMsg.className = 'confirmation-message error';
+                confirmMsg.innerHTML = `
+                    ❌ <strong>Error</strong><br>
+                    ${error.message}
+                `;
+                confirmMsg.style.display = 'block';
+            } finally {
+                // Re-enable button
+                sendBtn.disabled = false;
+                sendBtn.textContent = '🚨 Send Alert Now';
+            }
+        }
+
+        // i18n - Internationalization
+        let translations = {};
+        let currentLanguage = localStorage.getItem('language') || 'en';
+
+        async function loadTranslations(lang) {
+            try {
+                const response = await fetch(`/static/translations/${lang}.json`);
+                translations = await response.json();
+                applyTranslations();
+                localStorage.setItem('language', lang);
+            } catch (error) {
+                console.error('Failed to load translations:', error);
+            }
+        }
+
+        function applyTranslations() {
+            document.getElementById('header-title').textContent = '🌊 ' + (translations.header_title || 'localized climate prioritizing');
+            document.getElementById('header-desc').textContent = translations.header_desc || 'Real-time flood risk assessment dashboard';
+            document.getElementById('btn-global').textContent = translations.view_global || '📊 localized climate prioritizing';
+            document.getElementById('btn-map').textContent = translations.map_view || '🗺️ Interactive Map';
+
+            // Update all elements with data-i18n-key
+            document.querySelectorAll('[data-i18n-key]').forEach(el => {
+                const key = el.getAttribute('data-i18n-key');
+                if (key && translations[key]) {
+                    el.textContent = translations[key];
+                }
+            });
+        }
+
+        function changeLanguage(lang) {
+            currentLanguage = lang;
+            loadTranslations(lang);
+        }
+
+        // Load initial language
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('lang-select').value = currentLanguage;
+            loadTranslations(currentLanguage);
+        });
+    </script>
+</body>
+
+</html>

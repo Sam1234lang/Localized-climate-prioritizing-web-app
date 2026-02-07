@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>localized climate prioritizing - Interactive Map</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f7fa; padding: 20px; }
+        .map-container { max-width: 1200px; margin: 0 auto; background: white; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.12); overflow: hidden; }
+        .map-header { padding: 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .map-header h2 { font-size: 1.8rem; margin-bottom: 5px; }
+        .map-header p { opacity: 0.9; }
+        #map { height: 600px; }
+        .legend { position: absolute; bottom: 20px; right: 20px; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); z-index: 400; }
+        .legend-item { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+        .legend-color { width: 16px; height: 16px; border-radius: 50%; }
+        .nav-links { padding: 20px; text-align: center; }
+        .nav-links a { display: inline-block; margin: 0 10px; padding: 10px 20px; background: #667eea; color: white; border-radius: 6px; text-decoration: none; transition: 0.3s; }
+        .nav-links a:hover { background: #764ba2; transform: translateY(-2px); }
+    </style>
+</head>
+<body>
+    <div class="map-container">
+        <div class="map-header">
+            <h2>🗺️ localized climate prioritizing</h2>
+            <p>Interactive rainfall risk map across Indian cities</p>
+        </div>
+        <div id="map">
+            <div class="legend">
+                <div style="font-weight: 700; margin-bottom: 10px;">Risk Level</div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #84fab0;"></div>
+                    <span>Low Risk</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #ffc107;"></div>
+                    <span>Medium Risk</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #ff6b6b;"></div>
+                    <span>High Risk</span>
+                </div>
+            </div>
+        </div>
+        <div class="nav-links">
+            <a href="/">← Back to Dashboard</a>
+            <a href="/global-dashboard">📊 Global Overview</a>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <script>
+        const rainfallData = {{ rainfall_data | tojson }};
+        const cityCoords = {{ city_coords | tojson }};
+
+        // Initialize map centered on India
+        const map = L.map('map').setView([20.5937, 78.9629], 5);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap',
+            maxZoom: 19
+        }).addTo(map);
+
+        function getRiskColor(rainfall) {
+            if (rainfall < 80) return '#84fab0';    // Green - Low
+            if (rainfall <= 150) return '#ffc107';  // Orange - Medium
+            return '#ff6b6b';                       // Red - High
+        }
+
+        function getRiskLevel(rainfall) {
+            if (rainfall < 80) return 'Low';
+            if (rainfall <= 150) return 'Medium';
+            return 'High';
+        }
+
+        // Add markers for each city
+        Object.entries(rainfallData).forEach(([city, rainfall]) => {
+            if (cityCoords[city]) {
+                const coords = cityCoords[city];
+                const color = getRiskColor(rainfall);
+                const riskLevel = getRiskLevel(rainfall);
+
+                const customIcon = L.divIcon({
+                    className: 'custom-icon',
+                    html: `<div style="background: ${color}; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.3);">📍</div>`,
+                    iconSize: [32, 32],
+                    popupAnchor: [0, -16]
+                });
+
+                const popupContent = `
+                    <div style="font-family: Arial; min-width: 200px;">
+                        <h3 style="color: #333; margin: 0 0 8px 0;">${city}</h3>
+                        <p style="margin: 4px 0;"><strong>Rainfall:</strong> ${rainfall} mm</p>
+                        <p style="margin: 4px 0;"><strong>Risk Level:</strong> <span style="color: ${color}; font-weight: bold;">${riskLevel}</span></p>
+                        <button onclick="showForecast('${city}')" style="background: #667eea; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; margin-top: 8px; width: 100%;">7-Day Forecast</button>
+                    </div>
+                `;
+
+                L.marker(coords, { icon: customIcon })
+                    .addTo(map)
+                    .bindPopup(popupContent);
+            }
+        });
+
+        function showForecast(city) {
+            fetch(`/api/forecast/${city}`)
+                .then(r => r.json())
+                .then(data => {
+                    let html = `<h4>${city} - 7-Day Forecast</h4>`;
+                    data.forecast.forEach(day => {
+                        html += `<p>${day.date}: ${day.rainfall_mm}mm ${day.trend} (${day.risk_level})</p>`;
+                    });
+                    alert(html.replace(/<[^>]*>/g, '\n'));
+                });
+        }
+    </script>
+</body>
+</html>

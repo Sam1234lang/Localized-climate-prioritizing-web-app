@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Farmer Mode - Flood Management</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+
+<body class="farmer-theme">
+    <div class="lang-selector">
+        <select id="lang-select" onchange="changeLanguage(this.value)">
+            <option value="en">English</option>
+            <option value="ta">Tamil (தமிழ்)</option>
+            <option value="te">Telugu (తెలుగు)</option>
+            <option value="hi">Hindi (हिंदी)</option>
+        </select>
+    </div>
+
+    <div class="container wide">
+        <div class="header">
+            <h1 id="header-title">👨‍🌾 Farmer Advisory System</h1>
+            <p id="header-desc">Crop-specific flood risk and climate insights</p>
+            <div class="link-container">
+                <a href="/" class="btn btn-primary"
+                    style="background: rgba(255,255,255,0.2); border: 1px solid white;">🏠 Home</a>
+                <a href="/map" class="btn btn-primary">🗺️ Map</a>
+                <a href="{{ url_for('welfare_schemes') }}" class="btn btn-primary">🏛️ Schemes</a>
+            </div>
+        </div>
+
+        <div class="form-group grid-form">
+            <div>
+                <label for="city-select">Select Region / Mandi</label>
+                <select id="city-select">
+                    <option value="">-- Choose Region --</option>
+                    {% for city in cities %}
+                    <option value="{{ city }}">{{ city }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label for="crop-select">Select Crop</label>
+                <select id="crop-select">
+                    <option value="">-- Choose Crop --</option>
+                    {% for crop in crops %}
+                    <option value="{{ crop }}">{{ crop }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label for="land-area">Land Area (Acres) [Optional]</label>
+                <input type="number" id="land-area" class="form-input" placeholder="e.g. 5">
+            </div>
+        </div>
+
+        <button id="analyzeBtn" class="btn btn-farmer-action" onclick="analyzeRisk()">Analyze Risk</button>
+
+        <div class="loading" id="loading">Gathering Satellite & Ground Data...</div>
+        <div class="error" id="error-message"></div>
+
+        <div class="results" id="results">
+            <!-- Climate Cards -->
+            <div class="climate-grid">
+                <div class="climate-card">
+                    <div class="icon">🌧️</div>
+                    <div class="label">Rainfall Forecast</div>
+                    <div class="value" id="val-rain">--</div>
+                    <div class="subtext">Next 24 Hours</div>
+                </div>
+                <div class="climate-card">
+                    <div class="icon">🌊</div>
+                    <div class="label">River Level</div>
+                    <div class="value" id="val-river">--</div>
+                    <div class="subtext">Meters</div>
+                </div>
+                <div class="climate-card">
+                    <div class="icon">🌱</div>
+                    <div class="label">Soil Moisture</div>
+                    <div class="value" id="val-soil">--</div>
+                    <div class="subtext">Percent</div>
+                </div>
+                <div class="climate-card">
+                    <div class="icon">🌡️</div>
+                    <div class="label">Temperature</div>
+                    <div class="value" id="val-temp">--</div>
+                    <div class="subtext">Celsius</div>
+                </div>
+            </div>
+
+            <!-- Risk Assessment -->
+            <div class="risk-section" id="risk-section">
+                <h2 class="section-title">Crop Risk Assessment</h2>
+                <div class="risk-badge" id="risk-badge">Low Risk</div>
+
+                <div class="advice-box" id="advice-box">
+                    <strong>Suggested Action:</strong> <span id="advice-text">Safe to continue normal operations.</span>
+                </div>
+            </div>
+
+            <!-- Schemes -->
+            <div class="schemes-section">
+                <h2 class="section-title">Recommended Schemes</h2>
+                <div class="schemes-list-mini" id="schemes-list">
+                    <!-- Schemes injected here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function analyzeRisk() {
+            const city = document.getElementById('city-select').value;
+            const crop = document.getElementById('crop-select').value;
+            const results = document.getElementById('results');
+            const loading = document.getElementById('loading');
+            const error = document.getElementById('error-message');
+
+            if (!city || !crop) {
+                alert("Please select both a Region and a Crop.");
+                return;
+            }
+
+            loading.style.display = 'block';
+            results.classList.remove('show');
+            error.style.display = 'none';
+
+            try {
+                const response = await fetch('/api/farmer-risk', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ city, crop })
+                });
+
+                if (!response.ok) throw new Error("Failed to analyze data");
+                const data = await response.json();
+
+                displayResults(data);
+            } catch (e) {
+                error.textContent = e.message;
+                error.style.display = 'block';
+            } finally {
+                loading.style.display = 'none';
+            }
+        }
+
+        function displayResults(data) {
+            // Climate Data
+            document.getElementById('val-rain').textContent = data.rainfall + " mm";
+            document.getElementById('val-river').textContent = data.climate.river_level + " m";
+            document.getElementById('val-soil').textContent = data.climate.soil_moisture + " %";
+            document.getElementById('val-temp').textContent = data.climate.temperature + " °C";
+
+            // Risk
+            const badge = document.getElementById('risk-badge');
+            badge.textContent = data.risk_level + " Risk";
+            badge.className = 'risk-badge risk-' + data.risk_level.toLowerCase();
+
+            document.getElementById('advice-text').textContent = data.advice;
+
+            // Schemes
+            const schemesList = document.getElementById('schemes-list');
+            schemesList.innerHTML = '';
+            if (data.schemes && data.schemes.length > 0) {
+                data.schemes.forEach(scheme => {
+                    const div = document.createElement('div');
+                    div.className = 'scheme-mini-card';
+                    div.innerHTML = `<strong>${scheme.name}</strong><p>${scheme.description}</p>`;
+                    schemesList.appendChild(div);
+                });
+            } else {
+                schemesList.innerHTML = '<p style="color:#666; font-style:italic;">No specific schemes found.</p>';
+            }
+
+            document.getElementById('results').classList.add('show');
+        }
+
+        // Placeholder for i18n
+        function changeLanguage(lang) {
+            console.log("Language change not fully implemented for Farmer Mode yet.");
+        }
+    </script>
+</body>
+
+</html>

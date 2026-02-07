@@ -1,0 +1,268 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Flood Risk Alert System{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="page-header">
+        <h1>📊 Dashboard</h1>
+        <p>Real-time Flood Risk Assessment</p>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="stats-grid">
+        <div class="stat-card stat-total">
+            <div class="stat-value">{{ areas|length }}</div>
+            <div class="stat-label">Total Areas</div>
+            <div class="stat-icon">🗺️</div>
+        </div>
+        <div class="stat-card stat-high">
+            <div class="stat-value">{{ high_risk_count }}</div>
+            <div class="stat-label">High Risk</div>
+            <div class="stat-icon">🔴</div>
+        </div>
+        <div class="stat-card stat-moderate">
+            <div class="stat-value">{{ moderate_risk_count }}</div>
+            <div class="stat-label">Moderate Risk</div>
+            <div class="stat-icon">🟡</div>
+        </div>
+        <div class="stat-card stat-low">
+            <div class="stat-value">{{ areas|length - high_risk_count - moderate_risk_count }}</div>
+            <div class="stat-label">Low Risk</div>
+            <div class="stat-icon">🟢</div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions">
+        <button class="btn btn-secondary" onclick="openUploadModal();">📤 Import CSV Data</button>
+    </div>
+
+    <!-- Areas Overview -->
+    <div class="section">
+        <div class="section-header">
+            <h2>🌍 Areas Overview</h2>
+        </div>
+
+        {% if areas %}
+        <div class="areas-table-responsive">
+            <table class="areas-table">
+                <thead>
+                    <tr>
+                        <th>Area Name</th>
+                        <th>Location</th>
+                        <th>Rainfall (24h)</th>
+                        <th>Risk Level</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for area in areas %}
+                    <tr class="area-row">
+                        <td class="area-name">{{ area.area_name }}</td>
+                        <td>{{ area.location or 'N/A' }}</td>
+                        <td class="rainfall-value">{{ "%.1f"|format(area.get_rainfall_24h()) }} cm</td>
+                        <td>
+                            <span class="badge badge-{{ area.get_risk_level()|lower }}">
+                                {{ area.get_risk_level() }}
+                            </span>
+                        </td>
+                        <td class="actions">
+                            <a href="{{ url_for('area_detail', area_id=area.id) }}" class="btn btn-sm btn-info">Details</a>
+                            <button class="btn btn-sm btn-warning" onclick="showAlertModal({{ area.id }}, '{{ area.area_name }}', {{ area.get_rainfall_24h() }}, '{{ area.get_risk_level() }}')">
+                                📢 Alert
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <p>📭 No areas found. Import CSV data to get started.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Recent Alerts -->
+    {% if recent_alerts %}
+    <div class="section">
+        <div class="section-header">
+            <h2>📋 Recent Alerts</h2>
+        </div>
+        <div class="alerts-list">
+            {% for alert in recent_alerts %}
+            <div class="alert-item">
+                <div class="alert-info">
+                    <span class="badge badge-{{ alert.risk_level|lower }}">{{ alert.risk_level }}</span>
+                    <span class="alert-area">{{ alert.area.area_name }}</span>
+                    <span class="alert-rainfall">{{ alert.rainfall_cm }} cm</span>
+                </div>
+                <div class="alert-time">{{ alert.sent_at.strftime('%Y-%m-%d %H:%M') }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Alert Modal -->
+<div id="alertModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeAlertModal()">&times;</span>
+        <h2>📢 Send Alert</h2>
+        
+        <div id="alertModalBody">
+            <!-- Will be populated by JavaScript -->
+        </div>
+
+        <div class="modal-actions">
+            <button class="btn btn-secondary" onclick="closeAlertModal()">Cancel</button>
+            <button class="btn btn-danger" id="sendAlertBtn">Send Alert</button>
+        </div>
+    </div>
+</div>
+
+<!-- Upload CSV Modal -->
+<div id="uploadModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeUploadModal()">&times;</span>
+        <h2>📤 Import Rainfall Data from CSV</h2>
+        
+        <div class="form-group">
+            <label>CSV Format (with headers):</label>
+            <pre class="code-block">area_name,location,rainfall_cm,latitude,longitude,weather_condition
+Mumbai,Maharashtra,15.5,19.07,72.88,Moderate Rain
+Delhi,Delhi,8.2,28.61,77.23,Light Rain</pre>
+        </div>
+
+        <div class="form-group">
+            <label for="csvFile">Select CSV File</label>
+            <input type="file" id="csvFile" accept=".csv" />
+        </div>
+
+        <div class="modal-actions">
+            <button class="btn btn-secondary" onclick="closeUploadModal()">Cancel</button>
+            <button class="btn btn-primary" onclick="uploadCSV()">Upload</button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentAreaId = null;
+
+function showAlertModal(areaId, areaName, rainfall, riskLevel) {
+    currentAreaId = areaId;
+    const modalBody = document.getElementById('alertModalBody');
+    
+    modalBody.innerHTML = `
+        <div class="alert-preview">
+            <p><strong>Area:</strong> ${areaName}</p>
+            <p><strong>Rainfall (24h):</strong> ${rainfall.toFixed(1)} cm</p>
+            <p><strong>Risk Level:</strong> <span class="badge badge-${riskLevel.toLowerCase()}">${riskLevel}</span></p>
+        </div>
+
+        <div class="form-group">
+            <label>Alert Type</label>
+            <div class="radio-group">
+                <label><input type="radio" name="alertType" value="Email" checked> Email</label>
+                <label><input type="radio" name="alertType" value="SMS"> SMS</label>
+                <label><input type="radio" name="alertType" value="Both"> Both</label>
+            </div>
+        </div>
+    `;
+
+    document.getElementById('alertModal').style.display = 'block';
+}
+
+function closeAlertModal() {
+    document.getElementById('alertModal').style.display = 'none';
+}
+
+document.getElementById('sendAlertBtn').addEventListener('click', async function() {
+    const alertType = document.querySelector('input[name="alertType"]:checked').value;
+    
+    try {
+        const response = await fetch(`/api/send-alert/${currentAreaId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ alert_type: alertType })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            showNotification('✓ Alert Sent Successfully', 'success');
+        } else {
+            showNotification('✗ Failed to send alert: ' + data.message, 'error');
+        }
+
+        closeAlertModal();
+    } catch (error) {
+        showNotification('Error: ' + error.message, 'error');
+    }
+});
+
+function openUploadModal() {
+    document.getElementById('uploadModal').style.display = 'block';
+}
+
+function closeUploadModal() {
+    document.getElementById('uploadModal').style.display = 'none';
+    document.getElementById('csvFile').value = '';
+}
+
+function uploadCSV() {
+    const fileInput = document.getElementById('csvFile');
+    if (!fileInput.files.length) {
+        showNotification('Please select a CSV file', 'warning');
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append('file', fileInput.files[0]);
+
+    fetch('/api/import-csv', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showNotification(`✓ Imported ${data.imported} records successfully`, 'success');
+            closeUploadModal();
+            setTimeout(() => location.reload(), 1500);
+        } else {
+            showNotification('Error: ' + (data.error || 'Unknown error'), 'error');
+        }
+    })
+    .catch(error => showNotification('Error: ' + error.message, 'error'));
+}
+
+// Close modal when clicking outside
+window.onclick = function(event) {
+    const alertModal = document.getElementById('alertModal');
+    const uploadModal = document.getElementById('uploadModal');
+    
+    if (event.target == alertModal) {
+        closeAlertModal();
+    }
+    if (event.target == uploadModal) {
+        closeUploadModal();
+    }
+}
+
+function showNotification(message, type) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type}`;
+    alertDiv.innerHTML = message + `<button class="alert-close" onclick="this.parentElement.style.display='none';">×</button>`;
+    document.querySelector('.main-content').insertBefore(alertDiv, document.querySelector('.dashboard-container'));
+}
+</script>
+{% endblock %}

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Welfare Schemes - localized climate prioritizing</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+
+<body>
+    <div class="lang-selector">
+        <select id="lang-select" onchange="changeLanguage(this.value)">
+            <option value="en">English</option>
+            <option value="ta">Tamil (தமிழ்)</option>
+            <option value="te">Telugu (తెలుగు)</option>
+            <option value="hi">Hindi (हिंदी)</option>
+        </select>
+    </div>
+
+    <div class="container wide">
+        <div class="header">
+            <h1 id="header-title">🏛️ Government Welfare Schemes</h1>
+            <p id="header-desc">Financial aid and relief programs for flood victims</p>
+            <div class="link-container">
+                <a href="/" class="back-btn">← Back to Dashboard</a>
+            </div>
+        </div>
+
+        <div class="schemes-list">
+            {% for scheme in schemes %}
+            <div class="scheme-card">
+                <div class="scheme-header">
+                    <div class="scheme-title">
+                        <h2>{{ scheme.name }}</h2>
+                    </div>
+                    <div class="scheme-icon">📜</div>
+                </div>
+                <div class="scheme-body">
+                    <p class="scheme-desc">{{ scheme.description }}</p>
+                    <div class="scheme-criteria">
+                        <span class="criteria-label">Eligibility:</span> {{ scheme.eligibility }}
+                    </div>
+                </div>
+                <a href="#" class="btn btn-primary apply-btn"
+                    onclick="alert('Redirecting to government portal...')">Apply Now ↗</a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <script>
+        // Use existing translation logic if needed, or keeping it simple for now
+        function changeLanguage(lang) {
+            // Placeholder for future implementation if schemes need translation
+            // Main dashboard has full logic, here we just keep the selector for consistency
+            console.log("Language changed to: " + lang);
+        }
+    </script>
+</body>
+
+</html>

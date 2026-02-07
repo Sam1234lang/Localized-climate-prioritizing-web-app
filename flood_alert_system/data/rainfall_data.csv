@@ -1,0 +1,13 @@
+area_name,location,rainfall_cm,latitude,longitude,weather_condition
+Mumbai,Maharashtra,25.3,19.07,72.88,Heavy Rain
+Delhi,Delhi,8.2,28.61,77.23,Light Rain
+Chennai,Tamil Nadu,22.5,13.05,80.27,Moderate to Heavy Rain
+Bangalore,Karnataka,12.7,12.97,77.59,Moderate Rain
+Kolkata,West Bengal,32.8,22.57,88.36,Very Heavy Rain
+Hyderabad,Telangana,9.1,17.36,78.47,Light Rain
+Pune,Maharashtra,18.5,18.52,73.86,Moderate Rain
+Ahmedabad,Gujarat,6.3,23.03,72.58,Dry
+Jaipur,Rajasthan,4.2,26.91,75.78,Dry
+Lucknow,Uttar Pradesh,11.8,26.85,80.90,Light Rain
+Surat,Gujarat,15.6,21.17,72.83,Moderate Rain
+Indore,Madhya Pradesh,8.9,22.72,75.86,Light Rain
